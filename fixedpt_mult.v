@@ -1,13 +1,13 @@
-module fixedpt_mult(
-
-    parameter int WI1 = 5; // default value for the integer length of input 1
-    parameter int WF1  = 4; // default value for the fractional length of input 1
-    parameter int WI2 = 7; // default value for the integer length of input 2
-    parameter int WF2 = 3; // default value for the fractional length of input 2
+`timescale 1ns / 1ps
+module fixedpt_mult #(
+    parameter integer WI1 = 5, // default value for the integer length of input 1
+    parameter integer  WF1  = 4, // default value for the fractional length of input 1
+    parameter integer  WI2 = 7, // default value for the integer length of input 2
+    parameter integer  WF2 = 3, // default value for the fractional length of input 2
 
     //Output for WI0 and WF0
-    parameter int WIO = WI1 + WI2; // Default value for the integer length of the output
-    parameter int WFO = WF1 + WF2; // Default value for the fractional length of the output
+    parameter integer  WIO = WI1 + WI2, // Default value for the integer length of the output
+    parameter integer  WFO = WF1 + WF2 // Default value for the fractional length of the output
 )
 (
     input signed [WI1+WF1-1:0] in1, // first input signal
@@ -17,10 +17,10 @@ module fixedpt_mult(
 );
 
 // Total widths of inputs and output
-localparam int W1 = WI1 + WF1; // Width of input 1
-localparam int W2 = WI2 + WF2; // Width of input 2
-localparam int WOUT = WIO + WFO; // Product output width
-localparam int WFULL = W1 + W2; // Total length of the full product
+localparam integer W1 = WI1 + WF1; // Width of input 1
+localparam integer W2 = WI2 + WF2; // Width of input 2
+localparam integer WOUT = WIO + WFO; // Product output width
+localparam integer WFULL = W1 + W2; // Total length of the full product
 
 // Product of multiplication
 wire signed [WFULL-1:0] product = $signed(in1) * $signed(in2);
@@ -29,7 +29,7 @@ wire signed [WFULL-1:0] product = $signed(in1) * $signed(in2);
 assign out = product[WOUT-1:0];
 
 // Overflow detection
-localparam int DISC = (WFULL > WOUT) ? (WFULL - WOUT) : 0;
+localparam integer DISC = (WFULL > WOUT) ? (WFULL - WOUT) : 0;
 
 generate
     if (DISC > 0) begin : gen_ovf
