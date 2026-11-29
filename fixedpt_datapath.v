@@ -31,13 +31,13 @@ module fixedpt_datapath #(
     // Adder
     wire signed [Nm-1:0] x_sq_d;
     wire signed [NX-1:0] x_d;
-    dreg #(.W(Nm)) U_D_M (.clk(CLK), .rst(RST), .ce(CE), .d(x_sq), .q(x_sq_d));
-    dreg #(.W(NX)) U_D_X (.clk(CLK), .rst(RST), .ce(CE), .d(x_in), .q(x_d));
+    dreg #(.W(Nm)) U_D_M (.CLK(CLK), .RST(RST), .CE(CE), .d(x_sq), .q(x_sq_d));
+    dreg #(.W(NX)) U_D_X (.CLK(CLK), .RST(RST), .CE(CE), .d(x_in), .q(x_d));
 
     // Adder
     wire signed [Na-1:0] y_sum;
     fixedpt_add #(.WI1(WIOm), .WF1(WFOm), .WI2(WIx), .WF2(WFx), .WIO(WIOa), .WFO(WFOa)) U_ADD (.in1(x_sq_d[WIOm+WFOm-1:0]), .in2(x_d[WIx+WFx-1:0]), .out(y_sum), .OVFL(ovfl_add));
     // Outputs
     assign y_wide = y_sum;
-    assign y_8_8  = y_sum[WIx+WFx-1:0];
+    assign y_8_8  = y_sum[WFOa+WIx-1:WFOa-WFx];
 endmodule
