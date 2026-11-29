@@ -40,6 +40,53 @@ module tb_fixedpt;
     .in1(in1), .in2(in2), .out(add_out), .OVFL(add_ovfl)
   );
 
+  wire signed [11:0] mult_t_out;
+  wire mult_t_ovfl;
+
+  fixedpt_mult #(
+    .WI1(WI1), .WF1(WF1), .WI2(WI2), .WF2(WF2),
+    .WIO(8), .WFO(4)
+  ) U_MULT_T (
+    .in1(in1), .in2(in2), .out(mult_t_out), .OVFL(mult_t_ovfl)
+  );
+
+  wire signed [9:0] add_t_out;
+  wire add_t_ovfl;
+
+  fixedpt_add #(
+    .WI1(WI1), .WF1(WF1), .WI2(WI2), .WF2(WF2),
+    .WIO(7), .WFO(3)
+  ) U_ADD_T (
+    .in1(in1), .in2(in2), .out(add_t_out), .OVFL(add_t_ovfl)
+  );
+
+  integer errors = 0;
+  integer prod, sum, prod_t, sum_t;
+
+  always @(in1, in2) begin
+    #1;
+    prod = in1 * in2;
+    sum = in1 + (in2 * 2);
+    prod_t = prod >>> 3;
+    sum_t = sum >>> 1;
+    if (mult_out !== prod[WIO_M+WFO_M-1:0] || mult_ovfl !== 1'b0) begin
+      $display("FAIL mult %0d*%0d: got %0d ovfl %b", in1, in2, mult_out, mult_ovfl);
+      errors = errors + 1;
+    end
+    if (add_out !== sum[WIO_A+WFO_A-1:0] || add_ovfl !== 1'b0) begin
+      $display("FAIL add %0d+%0d: got %0d ovfl %b", in1, in2, add_out, add_ovfl);
+      errors = errors + 1;
+    end
+    if (mult_t_out !== prod_t[11:0] || mult_t_ovfl !== (prod_t < -2048 || prod_t > 2047)) begin
+      $display("FAIL mult 8.4 %0d*%0d: got %0d ovfl %b", in1, in2, mult_t_out, mult_t_ovfl);
+      errors = errors + 1;
+    end
+    if (add_t_out !== sum_t[9:0] || add_t_ovfl !== (sum_t < -512 || sum_t > 511)) begin
+      $display("FAIL add 7.3 %0d+%0d: got %0d ovfl %b", in1, in2, add_t_out, add_t_ovfl);
+      errors = errors + 1;
+    end
+  end
+
   // Constants
   localparam signed [N1-1:0] IN1_MAXPOS = (1 << (N1-1)) - 1;
   localparam signed [N1-1:0] IN1_MINNEG = (1 << (N1-1));
@@ -72,6 +119,8 @@ module tb_fixedpt;
     // smallest + with smallest -
     in1 = IN1_SM_POS; in2 = IN2_SM_NEG; #10;
 
+    if (errors != 0) $fatal(1, "tb_fixedpt: %0d errors", errors);
+    $display("tb_fixedpt: PASS");
     $finish;
   end
 

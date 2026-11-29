@@ -1,72 +1,43 @@
-# Assignment 1 – FPGA Implementation of Fixed-Point and Floating-Point Datapaths
+# Fixed-Point Datapath in Verilog
 
-## Overview
-This project implements both **fixed-point** and **floating-point datapaths** in Verilog HDL for FPGA-based computation.  
-The objective is to explore arithmetic design, parameterization, overflow handling, and hardware verification.  
+Assignment 1 for FPGA design. It has a fixed-point adder and multiplier you can size with parameters, and a small datapath built from them that computes `y = x² + x`.
 
-The assignment is divided into two parts:
+This repo only has the fixed-point part. There is no floating-point code here.
 
-1. **Fixed-Point Datapath**
-   - Implement and verify a **fixed-point adder** and **multiplier**.
-   - Build a datapath to compute `y = x² + x`.
-   - Integrate the design with MATLAB for verification.
+## Files
 
-2. **Floating-Point Datapath**
-   - Implement a **floating-point multiplier** and **adder/subtractor**.
-   - Handle normalization, bias adjustment, and overflow/underflow with saturation.
-   - Validate using test vectors provided in the assignment.
+- `fixedpt_adder.v` adds two fixed-point numbers that can have different formats.
+- `fixedpt_mult.v` multiplies two fixed-point numbers.
+- `dreg.v` is a register with reset and clock enable.
+- `fixedpt_datapath.v` computes `y = x² + x` for an 8.8 input, with one register stage.
+- `tb_fixedpt.v` tests the adder and multiplier.
+- `tb_fixedpt_dp.v` tests the datapath.
 
----
+## Formats
 
-## Part A – Fixed-Point Datapath
+Each block takes `WI` (integer bits) and `WF` (fraction bits) for each input and for the output.
 
-### Objectives
-- Design parameterized **fixed-point adder** and **multiplier** modules.
-- Align integer and fractional bits properly for arithmetic operations.
-- Detect and assert overflow flags when necessary.
-- Verify the complete datapath for `y = x² + x` using Verilog testbench and MATLAB.
+- If the output has fewer fraction bits, the extra ones are cut off. If it has more, zeros are added.
+- If the output has fewer integer bits than the result needs, `OVFL` goes high.
 
----
+The datapath gives you two outputs: `y_wide` (the full 17.16 result) and `y_8_8` (the same value cut down to 8.8).
 
-### Module Description
+## Run the tests
 
-#### Input and Output Ports
-| Signal | Description | Bit Width |
-|--------:|:-------------|:----------:|
-| `in1` | First input operand | `[WI1+WF1-1:0]` |
-| `in2` | Second input operand | `[WI2+WF2-1:0]` |
-| `out` | Output signal | `[WIO+WFO-1:0]` |
-| `OVF` | Overflow flag | 1-bit |
+You need [Icarus Verilog](https://steveicarus.github.io/iverilog/).
 
-#### Parameters
-- `WI1`: Integer width of input 1  
-- `WF1`: Fractional width of input 1  
-- `WI2`: Integer width of input 2  
-- `WF2`: Fractional width of input 2  
-- `WIO`: Integer width of output  
-- `WFO`: Fractional width of output  
+Adder and multiplier:
 
----
+```
+iverilog -o tb_fixedpt fixedpt_adder.v fixedpt_mult.v tb_fixedpt.v
+vvp tb_fixedpt
+```
 
-### Arithmetic Format Handling
+Datapath:
 
-#### Fractional Part
-- If `WFO > max(WF1, WF2)` → zero-extend fractional bits.
-- If `WFO < max(WF1, WF2)` → truncate fractional bits after binary point.
+```
+iverilog -o tb_dp dreg.v fixedpt_adder.v fixedpt_mult.v fixedpt_datapath.v tb_fixedpt_dp.v
+vvp tb_dp
+```
 
-#### Integer Part
-- If `WIO > max(WI1, WI2) + 1` → sign-extend integer bits.
-- If `WIO < max(WI1, WI2) + 1` → saturate or set overflow flag.
-
----
-
-### Overflow Detection Procedure
-1. Align operands to same integer width (sign-extend smaller one).  
-2. Align fractional bits (zero-extend smaller one).  
-3. Perform addition or multiplication.  
-4. If result exceeds allowed range → set `OVF = 1`.  
-
----
-
-### Output Bitwidth Formulas
-**For Addition:**
+Both print `PASS` when every result matches the expected value, and stop with an error otherwise.

@@ -11,10 +11,30 @@ wire signed [NX-1:0] y_8_8; // 8.8 output
 wire ovfl_mult, ovfl_add; // overflow flags
 
 // DUT
-fixedpt_datapath_x2_plus_x #(.WIx(WIx), .WFx(WFx)) DUT (.CLK(CLK), .RST(RST), .CE(CE),.x_in(x_in),.y_wide(y_wide),.y_8_8(y_8_8),.ovfl_mult(ovfl_mult),.ovfl_add(ovfl_add)
+fixedpt_datapath #(.WIx(WIx), .WFx(WFx)) DUT (.CLK(CLK), .RST(RST), .CE(CE),.x_in(x_in),.y_wide(y_wide),.y_8_8(y_8_8),.ovfl_mult(ovfl_mult),.ovfl_add(ovfl_add)
   );
 // Clock
 always #5 CLK = ~CLK; // 10ns clock period
+
+integer errors = 0;
+integer checks = 0;
+reg signed [NX-1:0] x_cap;
+reg rst_cap;
+reg signed [32:0] y_exp;
+
+always @(posedge CLK) begin
+    x_cap = x_in;
+    rst_cap = RST;
+    #1;
+    y_exp = x_cap * x_cap + x_cap * 256;
+    if (!rst_cap && CE) begin
+        checks = checks + 1;
+        if (y_wide !== y_exp || y_8_8 !== y_exp[23:8] || ovfl_mult !== 1'b0 || ovfl_add !== 1'b0) begin
+            $display("FAIL x=%0d: y_wide=%0d expected %0d, y_8_8=%h expected %h, ovfl %b%b", x_cap, y_wide, y_exp, y_8_8, y_exp[23:8], ovfl_mult, ovfl_add);
+            errors = errors + 1;
+        end
+    end
+end
 
 // Test vectors
 reg signed [NX-1:0] V [0:9];
@@ -43,6 +63,9 @@ initial begin
     end
 // Hold value for a few cycles
     repeat(6) @(posedge CLK);
+    #2;
+    if (errors != 0 || checks == 0) $fatal(1, "tb_fixedpt_dp: %0d errors in %0d checks", errors, checks);
+    $display("tb_fixedpt_dp: PASS (%0d checks)", checks);
     $finish;
   end
 

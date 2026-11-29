@@ -25,16 +25,20 @@ localparam integer WFULL = W1 + W2; // Total length of the full product
 // Product of multiplication
 wire signed [WFULL-1:0] product = $signed(in1) * $signed(in2);
 
+localparam integer WFP = WF1 + WF2;
+localparam integer WS = ((WFULL > WOUT) ? WFULL : WOUT) + ((WFO > WFP) ? (WFO - WFP) : 0);
+wire signed [WS-1:0] scaled = (WFO >= WFP) ? (product <<< (WFO - WFP)) : (product >>> (WFP - WFO));
+
 // Assign the output with proper slicing
-assign out = product[WOUT-1:0];
+assign out = scaled[WOUT-1:0];
 
 // Overflow detection
-localparam integer DISC = (WFULL > WOUT) ? (WFULL - WOUT) : 0;
+localparam integer DISC = WS - WOUT;
 
 generate
     if (DISC > 0) begin : gen_ovf
         wire kept_sign = out[WOUT-1];
-        wire [DISC-1:0] upper = product[WFULL-1:WOUT];
+        wire [DISC-1:0] upper = scaled[WS-1:WOUT];
         assign OVFL = |(upper ^ {DISC{kept_sign}});
     end else begin : gen_no_ovf
          assign OVFL = 1'b0;
